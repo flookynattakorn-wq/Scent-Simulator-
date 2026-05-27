@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scent Timeline: Luxury Alchemy</title>
+    <style>
+        :root {
+            --bg-color: #f7f5f0;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --primary: #8e44ad;
+            --top-color: #f1c40f;
+            --heart-color: #e74c3c;
+            --base-color: #2ecc71;
+            --secret-color: #d35400;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .game-container {
+            max-width: 1000px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            color: #34495e;
+        }
+
+        .intro {
+            text-align: center;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .hud {
+            display: flex;
+            justify-content: center;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .ingredient-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #fff;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .card.selected {
+            border-color: var(--primary);
+            background-color: #fcf7ff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+
+        .badge-top { background-color: var(--top-color); color: #333; }
+        .badge-heart { background-color: var(--heart-color); }
+        .badge-base { background-color: var(--base-color); }
+
+        .hint-text {
+            font-size: 0.8em;
+            color: #e67e22;
+            font-style: italic;
+            margin-top: 5px;
+            border-top: 1px dashed #eee;
+            padding-top: 5px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #732d91;
+        }
+
+        .timeline-view, .result-view {
+            display: none;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stage-box {
+            background: #f8f9fa;
+            border-left: 5px solid var(--primary);
+            padding: 20px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 25px;
+        }
+
+        .secret-box {
+            border-left: 5px dashed var(--secret-color) !important;
+            background: #fff5eb !important;
+        }
+
+        .wrist-display {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+            background: #ffe3d1;
+            padding: 20px;
+            border-radius: 50px;
+            font-weight: bold;
+        }
+
+        .molecule {
+            padding: 10px 20px;
+            border-radius: 20px;
+            color: white;
+            animation: float 2s ease-in-out infinite alternate;
+        }
+
+        .molecule.evaporated {
+            text-decoration: line-through;
+            opacity: 0.2;
+            animation: none;
+            background: #7f8c8d !important;
+        }
+
+        @keyframes float {
+            from { transform: translateY(0px); }
+            to { transform: translateY(-6px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>🧪 SCENT SIMULATOR </h1>
+    <p class="intro">Ambergris added! Select ANY 3 ingredients below. Read the hidden combo hints on the cards to engineer real-world perfume structures or legendary concept scents.</p>
+
+    <div id="setup-screen">
+        <div class="hud">
+            <span id="count-display">Ingredients Selected: 0 / 3</span>
+        </div>
+
+        <div class="ingredient-grid" id="grid"></div>
+        <button class="btn" id="mix-btn" disabled onclick="startSimulation()">Mix & Spray Perfume 💨</button>
+    </div>
+
+    <div id="timeline-screen" class="timeline-view">
+        <h2 id="stage-title">⏱️ Stage 1: The First Spray (0 - 15 Mins)</h2>
+        <div class="wrist-display" id="wrist"></div>
+        <div class="stage-box" id="stage-description"></div>
+        <button class="btn" id="next-btn" onclick="nextStage()">Wait for Scent to Evaporate ⏳</button>
+    </div>
+
+    <div id="result-screen" class="result-view">
+        <h2>🏆 Perfumer Verdict</h2>
+        <div class="stage-box" id="verdict-box" style="font-size: 1.1em; line-height: 1.6;"></div>
+        <button class="btn" onclick="resetGame()">Formulate a New Scent 🔄</button>
+    </div>
+</div>
+
+<script>
+    const ingredients = [
+        // TOP NOTES
+        { id: 1, name: "Bergamot", type: "Top", emoji: "🍋", desc: "Ultra-lightweight sparkling citrus.", hint: "Essential for a classic French chic vibe or a luxury royal bouquet!" },
+        { id: 2, name: "Peppermint", type: "Top", emoji: "🌿", desc: "Icy, sharp, fresh blast.", hint: "Mixes with sweet treats for an absolute sugar rush coma." },
+        { id: 3, name: "Green Tea", type: "Top", emoji: "🍵", desc: "Clean, serene aromatic leaves.", hint: "Used for a majestic Eastern dragon or a cozy London afternoon tea." },
+        { id: 4, name: "Grapefruit", type: "Top", emoji: "🍊", desc: "Tangy, energetic bitter-sweet citrus.", hint: "Perfect for a bright, sunny, refreshing morning splash." },
+        { id: 5, name: "Ambergris", type: "Top", emoji: "🐳🌊", desc: "Rare, valuable, savory oceanic sea-musk.", hint: "Brings a wild, avant-garde marine-salt edge to your formulas." },
+
+        // HEART NOTES
+        { id: 6, name: "Rose", type: "Heart", emoji: "🌹", desc: "Rich, deeply romantic timeless floral.", hint: "The crown jewel of both French chic and the Royal Bouquet." },
+        { id: 7, name: "Cinnamon", type: "Heart", emoji: "🪵", desc: "Warm, fiery, comforting kitchen spice.", hint: "Essential for the Chinese Dragon, London Tea, and Arabian night blends." },
+        { id: 8, name: "Cotton Candy", type: "Heart", emoji: "🍬", desc: "Spun sugar, airy, hyper-sweet confection.", hint: "The secret to a viral modern luxury clone, or a pure sugary rush!" },
+        { id: 9, name: "Jasmine", type: "Heart", emoji: "🌸", desc: "Seductive, exotic, high-end white floral.", hint: "Combine this with Rose for the ultimate luxury Royal Bouquet." },
+        { id: 10, name: "Lavender", type: "Heart", emoji: "🪻", desc: "Clean, soothing purple aromatic herb.", hint: "Great for creating a relaxing, ultra-clean, soapy profile." },
+
+        // BASE NOTES
+        { id: 11, name: "Vanilla", type: "Base", emoji: "🍦", desc: "Heavyweight comforting sweetness.", hint: "Links up with tea for London afternoon, or sweets for a candy coma." },
+        { id: 12, name: "Cedarwood", type: "Base", emoji: "🌲", desc: "Grounded, dry, clean structural wood.", hint: "The wooden backbone needed for French chic or the viral modern clone!" },
+        { id: 13, name: "Oud wood", type: "Base", emoji: "🪵✨", desc: "Smoky, dark, deeply luxurious resin.", hint: "The key heavy anchor for the Chinese Dragon and the Arabian Royale." },
+        { id: 14, name: "Patchouli", type: "Base", emoji: "🌿👁️", desc: "Earthy, dark, musky plant base.", hint: "Mixes with Ambergris and Peppermint for an earthy, marine disaster." },
+        { id: 15, name: "Amber", type: "Base", emoji: "💎", desc: "Warm, thick, golden resinous glow.", hint: "Gives any formula a rich, golden, ambery depth." }
+    ];
+
+    let selectedIds = [];
+    let currentStage = 1;
+
+    // Build the grid
+    const grid = document.getElementById('grid');
+    ingredients.forEach(ing => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div>
+                <span class="badge badge-${ing.type.toLowerCase()}">${ing.type} Note</span>
+                <div style="font-size: 1.4em; margin: 5px 0; font-weight: bold;">${ing.emoji} ${ing.name}</div>
+                <div style="font-size: 0.85em; color: #7f8c8d;">${ing.desc}</div>
+            </div>
+            <div class="hint-text">💡 ${ing.hint}</div>
+        `;
+        card.onclick = () => toggleSelect(ing.id, card);
+        grid.appendChild(card);
+    });
+
+    function toggleSelect(id, cardElement) {
+        const index = selectedIds.indexOf(id);
+        if (index > -1) {
+            selectedIds.splice(index, 1);
+            cardElement.classList.remove('selected');
+        } else if (selectedIds.length < 3) {
+            selectedIds.push(id);
+            cardElement.classList.add('selected');
+        }
+        updateCount();
+    }
+
+    function updateCount() {
+        document.getElementById('count-display').textContent = `Ingredients Selected: ${selectedIds.length} / 3`;
+        document.getElementById('mix-btn').disabled = selectedIds.length !== 3;
+    }
+
+    function startSimulation() {
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('timeline-screen').style.display = 'block';
+        currentStage = 1;
+        displayStage();
+    }
+
+    function displayStage() {
+        const selected = ingredients.filter(i => selectedIds.includes(i.id));
+        const stageTitle = document.getElementById('stage-title');
+        const wrist = document.getElementById('wrist');
+        const stageDesc = document.getElementById('stage-description');
+
+        wrist.innerHTML = '';
+        
+        if (currentStage === 1) {
+            stageTitle.textContent = '⏱️ Stage 1: The First Spray (0 - 15 Mins)';
+            stageDesc.innerHTML = `<strong>Top Notes Bloom:</strong> The first impression! Your ${selected.map(s => s.name).join(', ')} create an initial burst of freshness and character. This is what people smell first!`;
+            selected.forEach(ing => {
+                const mol = document.createElement('div');
+                mol.className = 'molecule';
+                mol.style.backgroundColor = ing.type === 'Top' ? 'var(--top-color)' : ing.type === 'Heart' ? 'var(--heart-color)' : 'var(--base-color)';
+                mol.textContent = `${ing.emoji} ${ing.name}`;
+                if (ing.type !== 'Top') mol.classList.add('evaporated');
+                wrist.appendChild(mol);
+            });
+        } else if (currentStage === 2) {
+            stageTitle.textContent = '⏱️ Stage 2: The Heart (15 - 60 Mins)';
+            stageDesc.innerHTML = `<strong>Heart Notes Emerge:</strong> The top notes fade, revealing the ${selected.filter(s => s.type === 'Heart').length} heart of your fragrance. Your blend develops its true personality!`;
+            selected.forEach(ing => {
+                const mol = document.createElement('div');
+                mol.className = 'molecule';
+                mol.style.backgroundColor = ing.type === 'Top' ? '#7f8c8d' : ing.type === 'Heart' ? 'var(--heart-color)' : 'var(--base-color)';
+                mol.textContent = `${ing.emoji} ${ing.name}`;
+                if (ing.type === 'Top') mol.classList.add('evaporated');
+                wrist.appendChild(mol);
+            });
+        } else if (currentStage === 3) {
+            stageTitle.textContent = '⏱️ Stage 3: The Base (60+ Mins)';
+            stageDesc.innerHTML = `<strong>Base Notes Anchor:</strong> The lasting impression. Your ${selected.filter(s => s.type === 'Base').length} base notes create the foundation that lingers for hours, defining the fragrance's longevity.`;
+            selected.forEach(ing => {
+                const mol = document.createElement('div');
+                mol.className = 'molecule';
+                mol.style.backgroundColor = ing.type === 'Base' ? 'var(--base-color)' : '#7f8c8d';
+                mol.textContent = `${ing.emoji} ${ing.name}`;
+                if (ing.type !== 'Base') mol.classList.add('evaporated');
+                wrist.appendChild(mol);
+            });
+        }
+
+        if (currentStage < 3) {
+            document.getElementById('next-btn').textContent = 'Wait for Scent to Evaporate ⏳';
+        } else {
+            document.getElementById('next-btn').textContent = 'See Verdict 🏆';
+        }
+    }
+
+    function nextStage() {
+        if (currentStage < 3) {
+            currentStage++;
+            displayStage();
+        } else {
+            showVerdict();
+        }
+    }
+
+    function showVerdict() {
+        document.getElementById('timeline-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        const selected = ingredients.filter(i => selectedIds.includes(i.id));
+        const topCount = selected.filter(s => s.type === 'Top').length;
+        const heartCount = selected.filter(s => s.type === 'Heart').length;
+        const baseCount = selected.filter(s => s.type === 'Base').length;
+
+        let verdict = `<strong>Your Perfume Profile:</strong><br>`;
+        verdict += `Top Notes (${topCount}): ${selected.filter(s => s.type === 'Top').map(s => s.name).join(', ') || 'None'}<br>`;
+        verdict += `Heart Notes (${heartCount}): ${selected.filter(s => s.type === 'Heart').map(s => s.name).join(', ') || 'None'}<br>`;
+        verdict += `Base Notes (${baseCount}): ${selected.filter(s => s.type === 'Base').map(s => s.name).join(', ') || 'None'}<br><br>`;
+
+        if (topCount > 0 && heartCount > 0 && baseCount > 0) {
+            verdict += `✨ <strong>Balanced Masterpiece!</strong> You've created a perfectly structured fragrance with all three notes working in harmony. This is professional perfumer territory!`;
+        } else if (topCount === 3) {
+            verdict += `🌟 <strong>Fresh & Fleeting!</strong> A top-heavy composition that explodes with immediate impact but fades quickly. Great for a quick pick-me-up scent.`;
+        } else if (heartCount === 3) {
+            verdict += `💖 <strong>Pure Heart Composition!</strong> An unusual choice with all heart notes. This creates an intimate, persistent floral or spice bomb.`;
+        } else if (baseCount === 3) {
+            verdict += `🏋️ <strong>Heavy-Hitting Base Bomb!</strong> You've created an ultra-rich, long-lasting scent that dominates any room. Not for the faint of heart!`;
+        } else {
+            verdict += `🎨 <strong>Creative Blend!</strong> Your unique combination creates an unexpected olfactory experience. Sometimes the best scents break the rules!`;
+        }
+
+        document.getElementById('verdict-box').innerHTML = verdict;
+    }
+
+    function resetGame() {
+        selectedIds = [];
+        currentStage = 1;
+        document.querySelectorAll('.card').forEach(card => card.classList.remove('selected'));
+        updateCount();
+        document.getElementById('setup-screen').style.display = 'block';
+        document.getElementById('timeline-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>
